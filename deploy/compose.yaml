@@ -1,0 +1,46 @@
+# Ferroute 试点部署。在 deploy 目录下执行：docker compose up -d --build
+# 完整步骤见 docs/deploy.md。
+name: ferroute
+
+services:
+  ferroute:
+    build: ..
+    image: ferroute:latest
+    restart: unless-stopped
+    # 加密密钥、代理这些放在 .env 里（从 .env.example 复制），不会打进镜像
+    env_file: .env
+    volumes:
+      # 挂载整个目录而不是单个文件：很多编辑器保存时是"写新文件再改名"，单文件挂载会看不到修改
+      - ./config:/etc/ferroute:ro
+      # 数据库（账号、令牌、渠道、用量）在这个数据卷里，记得备份
+      - ferroute-data:/var/lib/ferroute
+    ports:
+      # 用下面的 HTTPS 入口（caddy）时，改成 "127.0.0.1:8080:8080"，避免绕过 HTTPS 直接访问
+      - "8080:8080"
+    # 停机时给进行中的流式输出留点时间
+    stop_grace_period: 60s
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # 可选的 HTTPS 入口，自动申请证书。需要一个解析到这台服务器的域名：
+  # 在 .env 里设置 FERROUTE_DOMAIN，然后执行 docker compose --profile https up -d
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      FERROUTE_DOMAIN: ${FERROUTE_DOMAIN:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - ferroute
+
+volumes:
+  ferroute-data:
+  caddy-data:

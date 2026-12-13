@@ -1,0 +1,55 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 密码哈希在调试编译下很慢，单独打开优化，免得测试和本地开发时登录要等好几秒
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.dependencies]
+# 内部 crate
+protocol = { path = "crates/protocol" }
+auth = { path = "crates/auth" }
+router = { path = "crates/router" }
+billing = { path = "crates/billing" }
+providers = { path = "crates/providers" }
+store = { path = "crates/store" }
+
+# 外部依赖
+anyhow = "1"
+argon2 = "0.6"
+arc-swap = "1.9"
+aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+axum = "0.8"
+bytes = "1"
+clap = { version = "4.6", features = ["derive"] }
+futures-util = "0.3"
+hex = "0.4"
+humantime = "2"
+rand = "0.10"
+reqwest = { version = "0.13", features = ["stream"] }
+rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
+rust-embed = { version = "8.14", features = ["mime-guess"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "sync", "signal", "fs", "io-util"] }
+toml = "1"
+tower-http = { version = "0.6", features = ["cors"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v7"] }
+wiremock = "0.6"

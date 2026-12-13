@@ -1,0 +1,13 @@
+# 网关配置示例。先复制一份再改：cp config.example.toml config.toml
+# 这里只放启动参数，改完要重启。渠道、模型价格、账号和令牌都在网页的管理页上设置。
+
+[server]
+listen = "127.0.0.1:8080"
+max_body_mb = 32            # 请求体上限：带图片或长上下文的请求可能很大
+connect_timeout_secs = 10   # 连接厂商接口的超时
+
+[database]
+# 账号、令牌、渠道、价格、用量都存在这个 SQLite 文件里，用 `ferroute backup <文件>` 备份。
+# 渠道的 API key 加密保存：密钥优先取环境变量 FERROUTE_SECRET_KEY（64 位十六进制），
+# 没设置就用数据库旁边的 secret.key 文件（第一次启动时自动生成）。密钥丢了，key 要重新填。
+path = "data/ferroute.db"

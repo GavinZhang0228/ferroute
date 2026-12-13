@@ -1,0 +1,19 @@
+# 编译产物和本地数据不进构建上下文
+target
+data
+
+# 可能含有密钥的文件
+config.toml
+.env
+deploy/.env
+deploy/config/config.toml
+
+# 导出的程序
+dist
+
+# 网页在镜像里重新编译
+web/node_modules
+web/dist
+
+.git
+.claude

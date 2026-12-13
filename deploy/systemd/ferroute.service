@@ -1,0 +1,37 @@
+# Ferroute 的 systemd 服务，不用 Docker 部署时使用，步骤见 docs/deploy.md。
+#   渠道、账号、价格在网页上改，马上生效，不用重启。
+#   改了 config.toml 或 ferroute.env：systemctl restart ferroute
+[Unit]
+Description=Ferroute LLM API gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ferroute
+Group=ferroute
+ExecStart=/usr/local/bin/ferroute --config /etc/ferroute/config.toml serve
+ExecReload=/bin/kill -HUP $MAINPID
+# 加密厂商 key 用的密钥（FERROUTE_SECRET_KEY）放在这个文件里，只有 root 能读；systemd 读出来再交给程序
+EnvironmentFile=/etc/ferroute/ferroute.env
+# 数据库放在 /var/lib/ferroute，systemd 会自动创建这个目录并交给 ferroute 用户
+StateDirectory=ferroute
+WorkingDirectory=/var/lib/ferroute
+Restart=on-failure
+RestartSec=3
+# 停止时等进行中的请求结束
+TimeoutStopSec=60
+
+# 程序只需要读配置、写数据库、访问网络，其余权限都收掉
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

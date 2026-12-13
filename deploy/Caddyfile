@@ -1,0 +1,7 @@
+# 自动申请 HTTPS 证书，把请求转给 Ferroute。域名在 .env 的 FERROUTE_DOMAIN 里设置。
+{$FERROUTE_DOMAIN} {
+	reverse_proxy ferroute:8080 {
+		# 流式输出收到一块就转发一块，不要攒着
+		flush_interval -1
+	}
+}

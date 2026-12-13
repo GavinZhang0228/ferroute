@@ -1,0 +1,14 @@
+/target
+/data
+# 实际使用的配置可能含有密钥，只提交 config.example.toml
+/config.toml
+# 部署用的实际配置和密钥
+/deploy/.env
+/deploy/config/config.toml
+/dist
+# 网页的依赖和编译结果（编译时生成）
+/web/node_modules
+/web/dist
+# 本机的编辑器和 Claude Code 设置
+/.claude/
+.DS_Store

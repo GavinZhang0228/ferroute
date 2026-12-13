@@ -1,0 +1,15 @@
+# Ferroute 部署配置模板。在 deploy 目录下复制一份再改：
+#   cp config/config.example.toml config/config.toml
+# 渠道、厂商 key、模型价格、账号和令牌都在网页上管理，存在数据库里；这个文件只管网关自己。
+# 改了这个文件要重启才生效：docker compose restart ferroute
+
+[server]
+listen = "0.0.0.0:8080"     # 容器里要监听所有网卡；对外开放哪个端口由 compose.yaml 决定
+max_body_mb = 32            # 请求体上限：带图片或长上下文的请求可能很大
+connect_timeout_secs = 10
+
+[database]
+# 在数据卷里，重建容器也不会丢。
+# 厂商 key 加密保存，加密密钥默认是同一目录下的 secret.key（第一次启动时生成）；
+# 也可以在 .env 里设置 FERROUTE_SECRET_KEY，和数据库分开保存，见 docs/deploy.md。
+path = "/var/lib/ferroute/ferroute.db"

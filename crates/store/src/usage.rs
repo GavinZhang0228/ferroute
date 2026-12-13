@@ -248,15 +248,14 @@ pub fn by_channel(conn: &Connection, filter: &UsageFilter) -> Result<Vec<Group>>
     grouped(conn, filter, "IFNULL(usage.channel, '')", "IFNULL(usage.channel, '（没有渠道可用）')", "")
 }
 
-/// 按使用者合计。账号还在就显示现在的名字；删掉的账号和导入的旧记录显示当时记下的用户名。
+/// 记录属于谁：关联到账号的按账号算（改过名也是同一个人），没关联上的按当时记下的名字算。
+const USER_KEY: &str = "CASE WHEN usage.user_id IS NULL THEN 'owner:' || usage.owner ELSE 'user:' || usage.user_id END";
+/// 显示的名字：账号还在就显示现在的名字；删掉的账号和没关联上的旧记录显示当时记下的名字。
+const USER_LABEL: &str = "COALESCE(NULLIF(users.display_name, ''), users.username, usage.owner)";
+
+/// 按使用者合计。
 pub fn by_user(conn: &Connection, filter: &UsageFilter) -> Result<Vec<Group>> {
-    grouped(
-        conn,
-        filter,
-        "CASE WHEN usage.user_id IS NULL THEN 'owner:' || usage.owner ELSE 'user:' || usage.user_id END",
-        "COALESCE(NULLIF(users.display_name, ''), users.username, usage.owner)",
-        "LEFT JOIN users ON users.id = usage.user_id",
-    )
+    grouped(conn, filter, USER_KEY, USER_LABEL, "LEFT JOIN users ON users.id = usage.user_id")
 }
 
 /// 按令牌合计。令牌还在就显示现在的名字。
@@ -289,9 +288,9 @@ fn grouped(conn: &Connection, filter: &UsageFilter, key: &str, label: &str, join
 pub fn by_user_and_model(conn: &Connection, filter: &UsageFilter) -> Result<Vec<(String, String, Totals)>> {
     let conditions = filter.conditions();
     let sql = format!(
-        "SELECT COALESCE(NULLIF(users.display_name, ''), users.username, usage.owner) AS who, usage.model, {TOTALS}
+        "SELECT {USER_LABEL} AS who, usage.model, {TOTALS}
          FROM usage LEFT JOIN users ON users.id = usage.user_id {}
-         GROUP BY usage.user_id, usage.owner, usage.model ORDER BY who, usage.model",
+         GROUP BY {USER_KEY}, usage.model ORDER BY who, usage.model",
         conditions.sql()
     );
     let mut stmt = conn.prepare(&sql)?;
@@ -435,6 +434,15 @@ mod tests {
             );
             assert!(by_day(c, &all, 24 * 60).is_err());
             assert_eq!(by_user_and_model(c, &all)?.len(), 4);
+
+            // 同一个账号的记录，当时记下的名字不一样（比如导入的旧记录），还是算一个人
+            insert(c, &record("2026-12-14T02:00:00.000Z", Some(1), "爱丽丝", "a/x", 16.0, Outcome::Ok))?;
+            let users = by_user(c, &all)?;
+            assert_eq!(users.len(), 3);
+            let rows = by_user_and_model(c, &all)?;
+            let rows: Vec<(&str, &str, u64)> =
+                rows.iter().map(|(who, m, t)| (who.as_str(), m.as_str(), t.requests)).collect();
+            assert_eq!(rows.len(), 4, "{rows:?}");
             Ok(())
         })
         .unwrap();
